@@ -33,13 +33,6 @@ app = FastAPI(title="Travel AI Customer Service", version="0.2.0", lifespan=life
 _cors_raw = os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000")
 _cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -79,10 +72,18 @@ class AuthMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+app.include_router(chat_router)
+
+# Auth middlewares run first (innermost), then CORS wraps the response outermost
 app.add_middleware(APIKeyMiddleware)
 app.add_middleware(AuthMiddleware)
-
-app.include_router(chat_router)
+# CORSMiddleware must be outermost so all error responses get CORS headers
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
