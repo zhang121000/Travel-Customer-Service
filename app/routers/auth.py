@@ -61,8 +61,8 @@ def register(body: RegisterRequest):
 
     user_id = execute(
         """INSERT INTO users (phone, password_hash, nickname, email, gender_code, register_area_id, status_code)
-           VALUES (%s, %s, %s, '', 'unknown', %s, 'normal')""",
-        (body.phone, pw_hash, nickname, area_id),
+           VALUES (%s, %s, %s, %s, 'unknown', %s, 'normal')""",
+        (body.phone, pw_hash, nickname, body.phone),
     )
 
     execute(
