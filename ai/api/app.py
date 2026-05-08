@@ -60,7 +60,7 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 status_code=401,
                 content={"detail": "缺少认证凭据"},
             )
-        from ...app.auth import decode_access_token
+        from app.auth import decode_access_token
         try:
             user_id = decode_access_token(auth_header[7:])
             request.state.user_id = user_id
