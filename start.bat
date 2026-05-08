@@ -21,13 +21,13 @@ if not exist "frontend\node_modules" (
 )
 
 echo [启动] 数据 API (端口 8000)...
-start "Data API" cmd /c "uv run -m app.main"
+start "Data API" cmd /c "uv run python -m app.main"
 
 :: 等 2 秒让数据 API 先启动
 timeout /t 2 /nobreak >nul
 
 echo [启动] AI 客服服务 (端口 8001)...
-start "AI Service" cmd /c "uv run uvicorn ai.api.app:app --port 8001 --reload"
+start "AI Service" cmd /c "uv run uvicorn ai.api.app:app --port 8001"
 
 echo [启动] 前端开发服务器 (端口 5173)...
 start "Frontend" cmd /c "cd frontend && npm run dev"
@@ -41,4 +41,6 @@ echo   AI 客服:     http://localhost:8001/docs
 echo   前端:        http://localhost:5173
 echo.
 echo   关闭窗口即可停止对应服务。
+echo   [注意] 如 AI 服务无法连接，检查 8001 端口
+echo          是否有旧进程占用：netstat -ano ^| findstr 8001
 echo ============================================
