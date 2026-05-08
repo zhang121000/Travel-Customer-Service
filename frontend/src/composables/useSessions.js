@@ -10,6 +10,12 @@ function headers(token) {
   return h
 }
 
+async function parseBody(resp) {
+  const text = await resp.text()
+  try { return JSON.parse(text) }
+  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
+}
+
 export function useSessions() {
   const sessions = ref([])
   const isLoading = ref(false)
@@ -20,7 +26,7 @@ export function useSessions() {
     error.value = ''
     try {
       const resp = await fetch(`${API_BASE}/sessions?pageSize=50`, { headers: headers(token) })
-      const data = await resp.json()
+      const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '加载会话列表失败')
       sessions.value = Array.isArray(data.list) ? data.list : []
     } catch (e) {
@@ -35,7 +41,7 @@ export function useSessions() {
       const resp = await fetch(`${API_BASE}/sessions`, {
         method: 'POST', headers: headers(token),
       })
-      const data = await resp.json()
+      const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '创建会话失败')
       sessions.value.unshift(data)
       return data
@@ -51,7 +57,7 @@ export function useSessions() {
         method: 'DELETE', headers: headers(token),
       })
       if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
+        const data = await parseBody(resp)
         throw new Error(data.detail || '删除失败')
       }
       sessions.value = sessions.value.filter(s => s.sessionId !== sessionId)
@@ -68,7 +74,7 @@ export function useSessions() {
         method: 'PATCH', headers: headers(token),
         body: JSON.stringify({ title }),
       })
-      const data = await resp.json()
+      const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '重命名失败')
       session.title = data.title
       session.updatedAt = data.updatedAt

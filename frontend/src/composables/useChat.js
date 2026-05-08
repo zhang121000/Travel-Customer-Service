@@ -10,6 +10,12 @@ function headers(token) {
   return h
 }
 
+async function parseBody(resp) {
+  const text = await resp.text()
+  try { return JSON.parse(text) }
+  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
+}
+
 export function useChat() {
   const messages = ref([])
   const isSending = ref(false)
@@ -45,7 +51,7 @@ export function useChat() {
         `${API_BASE}/sessions/${sessionId}/messages?pageSize=200`,
         { headers: headers(token) },
       )
-      const data = await resp.json()
+      const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '加载消息失败')
       const list = Array.isArray(data.list) ? data.list : []
       messages.value = list.map(m => ({
@@ -75,7 +81,7 @@ export function useChat() {
         }),
       })
       if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}))
+        const err = await parseBody(resp)
         throw new Error(err.detail || `请求失败 (${resp.status})`)
       }
 

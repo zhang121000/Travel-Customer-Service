@@ -5,6 +5,12 @@ const API_BASE = '/api/v1/auth'
 const token = ref('')
 const user = ref(null)
 
+async function parseBody(resp) {
+  const text = await resp.text()
+  try { return JSON.parse(text) }
+  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
+}
+
 export function useAuth() {
   const isLoggedIn = computed(() => !!token.value)
 
@@ -20,7 +26,7 @@ export function useAuth() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone, password }),
     })
-    const data = await resp.json()
+    const data = await parseBody(resp)
     if (!resp.ok) throw new Error(data.detail || '登录失败')
     token.value = data.token
     user.value = { userId: data.userId, phone: data.phone, nickname: data.nickname }
@@ -35,7 +41,7 @@ export function useAuth() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ phone, password, nickname: nickname || undefined }),
     })
-    const data = await resp.json()
+    const data = await parseBody(resp)
     if (!resp.ok) throw new Error(data.detail || '注册失败')
     token.value = data.token
     user.value = { userId: data.userId, phone: data.phone, nickname: data.nickname }
