@@ -73,16 +73,19 @@ async def fetch_trip_info(order_no: str) -> dict | None:
         return None
 
 
-async def fetch_hotels(area: str = "", star: int | None = None) -> list[dict]:
+async def fetch_hotels(area: str = "", star: int | None = None, name: str = "") -> list[dict]:
     try:
         conditions = ["h.status_code = 'active'"]
         params = []
         if area:
-            conditions.append("a.area_name LIKE %s")
-            params.append(f"%{area}%")
+            conditions.append("(a.area_name LIKE %s OR a.area_full_name LIKE %s)")
+            params.extend([f"%{area}%", f"%{area}%"])
         if star is not None:
             conditions.append("h.star_rating_code = %s")
             params.append(str(star))
+        if name:
+            conditions.append("h.hotel_name LIKE %s")
+            params.append(f"%{name}%")
         where = " AND ".join(conditions)
         sql = f"""
             SELECT h.hotel_code, h.hotel_name, h.star_rating_code, h.address, h.summary,
@@ -96,16 +99,19 @@ async def fetch_hotels(area: str = "", star: int | None = None) -> list[dict]:
         return []
 
 
-async def fetch_scenic_spots(area: str = "", spot_type: str = "") -> list[dict]:
+async def fetch_scenic_spots(area: str = "", spot_type: str = "", name: str = "") -> list[dict]:
     try:
         conditions = ["s.status_code = 'active'"]
         params = []
         if area:
-            conditions.append("a.area_name LIKE %s")
-            params.append(f"%{area}%")
+            conditions.append("(a.area_name LIKE %s OR a.area_full_name LIKE %s)")
+            params.extend([f"%{area}%", f"%{area}%"])
         if spot_type:
             conditions.append("s.scenic_type_code = %s")
             params.append(spot_type)
+        if name:
+            conditions.append("s.scenic_name LIKE %s")
+            params.append(f"%{name}%")
         where = " AND ".join(conditions)
         sql = f"""
             SELECT s.scenic_code, s.scenic_name, s.scenic_type_code, s.rating_code,

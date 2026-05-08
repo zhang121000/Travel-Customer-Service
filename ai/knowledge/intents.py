@@ -33,6 +33,11 @@ KNOWLEDGE_INTENTS: list[KnowledgeIntent] = [
         provider_ids=["faq.default", "db.train"],
     ),
     KnowledgeIntent(
+        id="transport_info",
+        description="综合出行交通咨询（航班+火车）",
+        provider_ids=["db.flight", "db.train"],
+    ),
+    KnowledgeIntent(
         id="order_info",
         description="订单信息咨询",
         provider_ids=["faq.default", "db.order"],

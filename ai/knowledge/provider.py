@@ -63,7 +63,10 @@ class HotelDBProvider(KnowledgeProvider):
     provider_id = "db.hotel"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        rows = await fetch_hotels(area=query)
+        parsed = await _parse_area_query(query)
+        area = (parsed or {}).get("area", "")
+        name = (parsed or {}).get("name", "")
+        rows = await fetch_hotels(area=area, name=name)
         if not rows:
             return [KnowledgeChunk(content="抱歉，未找到符合条件的酒店信息。")]
         lines = [f"{r.get('hotel_name', '')} ★{r.get('star_rating_code', '')} - {r.get('area_name', '')}" for r in rows[:10]]
@@ -74,7 +77,10 @@ class ScenicDBProvider(KnowledgeProvider):
     provider_id = "db.scenic"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        rows = await fetch_scenic_spots(area=query)
+        parsed = await _parse_area_query(query)
+        area = (parsed or {}).get("area", "")
+        name = (parsed or {}).get("name", "")
+        rows = await fetch_scenic_spots(area=area, name=name)
         if not rows:
             return [KnowledgeChunk(content="抱歉，未找到符合条件的景区信息。")]
         lines = [f"{r.get('scenic_name', '')} ({r.get('rating_code', '')}) - {r.get('area_name', '')}" for r in rows[:10]]
@@ -107,7 +113,7 @@ class FlightDBProvider(KnowledgeProvider):
                 f"{r.get('flight_no', '')} {r.get('departure_city', '')}→{r.get('arrival_city', '')} "
                 f"{dep_time}-{arr_time} {cabin}舱 ¥{price}"
             )
-        return [KnowledgeChunk(content="\n".join(lines))]
+        return [KnowledgeChunk(content="【航班】\n" + "\n".join(lines))]
 
 
 class TrainDBProvider(KnowledgeProvider):
@@ -136,7 +142,7 @@ class TrainDBProvider(KnowledgeProvider):
                 f"{r.get('train_no', '')} {r.get('departure_city', '')}→{r.get('arrival_city', '')} "
                 f"{dep_time}-{arr_time} {seat}座 ¥{price}"
             )
-        return [KnowledgeChunk(content="\n".join(lines))]
+        return [KnowledgeChunk(content="【火车】\n" + "\n".join(lines))]
 
 
 class FAQKnowledgeProvider(KnowledgeProvider):
@@ -152,10 +158,70 @@ class FAQKnowledgeProvider(KnowledgeProvider):
         return [KnowledgeChunk(content=f"问：{r['question']}\n答：{r['answer']}") for r in results]
 
 
+# --- Area query parsing (hotel / scenic) ---
+
+_AREA_RE = re.compile(
+    r"(?:介绍[一下]?|了解)(?P<name>[一-龥]{2,20})"
+    r"|推荐(?P<rec_name>[一-龥]{2,20}?)(?:的|附近|有什么|有没有)(?:酒店|住宿|旅馆|景区|景点|好玩)?"
+    r"|说说(?P<say_name>[一-龥]{2,20})"
+    r"|在(?P<area_in>[一-龥]{2,6})(?:的|附近|有|哪里|有什么)"
+    r"|(?P<area_pref>[一-龥]{2,6})(?:的|附近|地区)(?:酒店|住宿|旅馆|景区|景点|好玩)"
+    r"|(?P<area_suf>[一-龥]{2,6})(?:有什么|有没有|有哪些)(?:酒店|住宿|旅馆|景区|景点|好玩)",
+)
+
+
+async def _parse_area_query(query: str) -> dict | None:
+    """Extract area and optional entity name from a free-text hotel/scenic query."""
+    m = _AREA_RE.search(query)
+    if m:
+        name = m.group("name")
+        if name:
+            # "介绍下西宁新华联索菲特大酒店"
+            area = name[:2] if len(name) >= 4 else ""
+            return {"area": area, "name": name}
+        name = m.group("rec_name")
+        if name:
+            # "推荐北京的住宿" → area="北京" not name
+            return {"area": name[:2], "name": ""}
+        name = m.group("say_name")
+        if name:
+            # "说说杭州西湖的景色" → try to extract area + name
+            area = name[:2] if len(name) >= 4 else ""
+            return {"area": area, "name": name}
+        area = m.group("area_in") or m.group("area_pref") or m.group("area_suf") or ""
+        return {"area": area, "name": ""}
+
+    # LLM fallback for ambiguous queries
+    try:
+        from ..llm.client import ChatMessage, get_llm_client
+
+        client = get_llm_client()
+        response = await client.chat_completion(
+            messages=[
+                ChatMessage(
+                    role="system",
+                    content=(
+                        "从用户查询中提取地点和关键词。"
+                        "以JSON格式返回: {\"area\": \"城市或区域名\", \"name\": \"酒店或景区名称(没有则为空字符串)\"}。"
+                        "如果无法提取地点，返回{\"area\": \"\"}。"
+                    ),
+                ),
+                ChatMessage(role="user", content=query),
+            ],
+            temperature=0,
+            response_format={"type": "json_object"},
+        )
+        data = json.loads(response.content)
+        return {"area": data.get("area", ""), "name": data.get("name", "")}
+    except Exception:
+        logger.debug("LLM area query parsing failed", exc_info=True)
+        return None
+
+
 # --- Transport query parsing ---
 
 _ROUTE_RE = re.compile(
-    r"(?:从|由|自)(?P<departure>[一-龥]{2,10})(?:到|去|至|飞|前往)(?P<arrival>[一-龥]{2,10})",
+    r"(?:从|由|自)(?P<departure>[一-龥]{2,10})(?:到|去|至|飞|前往)(?P<arrival>[一-龥]{2,10}?)(?:(?:怎么|如何|什么|的|吗|呢|吧|啊|有|要)[一-龥]{0,5}|[，。？、！\s]|$)",
 )
 
 
