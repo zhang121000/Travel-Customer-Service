@@ -104,7 +104,8 @@ export function useChat() {
         }
       }
       botMsg.streaming = false
-      return chunk => chunk && chunk.sessionId ? chunk.sessionId : sessionId
+      // Extract sessionId from the last parsed chunk for new-session detection
+      return botMsg.meta?.sessionId || sessionId
     } catch (e) {
       error.value = e.message || '发送失败'
       return null
