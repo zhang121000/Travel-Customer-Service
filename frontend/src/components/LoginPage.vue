@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue'
+import { useAuth } from '../composables/useAuth.js'
 
+const { login, register } = useAuth()
 const emit = defineEmits(['login-success'])
 
 const mode = ref('login')
@@ -10,8 +12,6 @@ const nickname = ref('')
 const error = ref('')
 const isLoading = ref(false)
 
-const API_BASE = '/api/v1/auth'
-
 async function handleSubmit() {
   error.value = ''
   if (!phone.value || !password.value) {
@@ -20,20 +20,12 @@ async function handleSubmit() {
   }
   isLoading.value = true
   try {
-    const url = mode.value === 'login' ? `${API_BASE}/login` : `${API_BASE}/register`
-    const body = { phone: phone.value, password: password.value }
-    if (mode.value === 'register' && nickname.value) body.nickname = nickname.value
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.detail || '操作失败')
-    localStorage.setItem('auth_token', data.token)
-    localStorage.setItem('auth_user', JSON.stringify({
-      userId: data.userId, phone: data.phone, nickname: data.nickname,
-    }))
+    let data
+    if (mode.value === 'login') {
+      data = await login(phone.value, password.value)
+    } else {
+      data = await register(phone.value, password.value, nickname.value)
+    }
     emit('login-success', data)
   } catch (e) {
     error.value = e.message
