@@ -48,8 +48,11 @@ async function handleRenameSession(session, title) {
 
 async function handleSend(text) {
   errorMessage.value = ''
-  await sendMessage(text, userId.value, sessionId.value)
+  const newSid = await sendMessage(text, userId.value, sessionId.value)
   errorMessage.value = chatError.value || ''
+  if (newSid && newSid !== sessionId.value) {
+    sessionId.value = newSid
+  }
   if (!sessionId.value) {
     await fetchSessions(userId.value)
   }

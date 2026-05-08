@@ -84,6 +84,9 @@ export function useChat() {
       }
 
       const botMsg = appendBotStreaming()
+      const msgId = botMsg.id
+      let newSessionId = sessionId
+
       const reader = resp.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
@@ -98,14 +101,23 @@ export function useChat() {
           if (!line.startsWith('data: ')) continue
           try {
             const chunk = JSON.parse(line.slice(6))
-            if (chunk.content) botMsg.text += chunk.content
+            if (chunk.sessionId) newSessionId = chunk.sessionId
+            if (chunk.content) {
+              const msg = messages.value.find(m => m.id === msgId)
+              if (msg) msg.text += chunk.content
+            }
             if (chunk.done) break
           } catch { /* skip malformed */ }
         }
       }
-      botMsg.streaming = false
-      // Extract sessionId from the last parsed chunk for new-session detection
-      return botMsg.meta?.sessionId || sessionId
+
+      const msg = messages.value.find(m => m.id === msgId)
+      if (msg) {
+        msg.streaming = false
+        if (newSessionId) msg.meta = { sessionId: newSessionId }
+      }
+
+      return newSessionId || sessionId
     } catch (e) {
       error.value = e.message || '发送失败'
       return null

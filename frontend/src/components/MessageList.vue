@@ -54,12 +54,6 @@ const quickActions = [
         <div class="bubble" :class="{ streaming: msg.streaming }">
           <p>{{ msg.text }}<span v-if="msg.streaming" class="cursor" aria-label="正在输入">|</span></p>
         </div>
-        <div v-if="msg.meta && msg.meta.intent" class="meta-tags">
-          <span class="tag tag-intent">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3" /><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" /></svg>
-            {{ msg.meta.intent }}
-          </span>
-        </div>
       </div>
       <div v-if="msg.role === 'user'" class="avatar user-avatar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
