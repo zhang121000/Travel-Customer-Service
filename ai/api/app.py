@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,19 +9,27 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from ..db_init import ensure_tables
+from ..infrastructure.database import init_db_engine, close_db_engine
+from ..llm.client import get_llm_client
 from .routers.chat_router import router as chat_router
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="Travel AI Customer Service", version="0.1.0")
 
-
-@app.on_event("startup")
-def on_startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     ensure_tables()
+    init_db_engine()
+    logger.info("AI service started with flow engine")
+    yield
+    await get_llm_client().close()
+    await close_db_engine()
+    logger.info("AI service shut down")
 
 
-# ---- CORS (从环境变量读取允许的源) ----
+app = FastAPI(title="Travel AI Customer Service", version="0.2.0", lifespan=lifespan)
+
+
 _cors_raw = os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://localhost:3000")
 _cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()]
 
@@ -32,15 +41,12 @@ app.add_middleware(
 )
 
 
-# ---- API Key 认证中间件 ----
 class APIKeyMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        # 健康检查免认证
-        if request.url.path == "/health":
+        if request.url.path in ("/health", "/docs", "/openapi.json"):
             return await call_next(request)
         api_key = os.environ.get("AI_API_KEY", "")
         if not api_key:
-            # 未配置 key = 跳过认证（开发模式）
             return await call_next(request)
         provided = request.headers.get("X-API-Key", "")
         if provided != api_key:

@@ -4,11 +4,11 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass, field
 
 import httpx
 
 from ..conf.config import get_config
+from .interface import ChatMessage, ChatCompletionResponse, LLMInterface
 
 logger = logging.getLogger(__name__)
 
@@ -17,20 +17,7 @@ _MAX_RETRIES = 3
 _BASE_BACKOFF = 1.0  # seconds
 
 
-@dataclass
-class ChatMessage:
-    role: str
-    content: str
-
-
-@dataclass
-class ChatCompletionResponse:
-    content: str
-    model: str
-    usage: dict[str, int] = field(default_factory=dict)
-
-
-class LLMClient:
+class HttpLLMClient:
     def __init__(self) -> None:
         cfg = get_config().llm
         self._api_key = cfg.api_key
@@ -41,7 +28,6 @@ class LLMClient:
         self._client = httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=10.0))
 
     async def close(self) -> None:
-        """Close the underlying HTTP client and release connections."""
         await self._client.aclose()
 
     def __del__(self) -> None:
@@ -51,7 +37,6 @@ class LLMClient:
                 loop = asyncio.get_running_loop()
                 loop.create_task(self.close())
             except RuntimeError:
-                # No running event loop; best-effort sync close
                 pass
 
     async def _request_with_retry(
@@ -62,7 +47,6 @@ class LLMClient:
         json: dict | None = None,
         headers: dict[str, str] | None = None,
     ) -> httpx.Response:
-        """Send an HTTP request with retry + exponential backoff for transient errors."""
         last_exc: Exception | None = None
         for attempt in range(_MAX_RETRIES):
             try:
@@ -96,7 +80,6 @@ class LLMClient:
                     await asyncio.sleep(delay)
                 else:
                     raise
-        # Should not reach here, but satisfy the type checker
         raise last_exc or RuntimeError("LLM request failed after retries")  # type: ignore[misc]
 
     async def chat_completion(
@@ -149,7 +132,6 @@ class LLMClient:
             "stream": True,
         }
 
-        # Streaming uses a longer timeout (120s) for the connection.
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as streaming_client:
             last_exc: Exception | None = None
             for attempt in range(_MAX_RETRIES):
@@ -190,7 +172,7 @@ class LLMClient:
                                     yield content
                             except (json.JSONDecodeError, KeyError, IndexError):
                                 continue
-                        return  # successfully finished streaming
+                        return
                 except (httpx.ConnectError, httpx.ReadTimeout, httpx.WriteTimeout) as exc:
                     last_exc = exc
                     if attempt < _MAX_RETRIES - 1:
@@ -205,11 +187,11 @@ class LLMClient:
             raise last_exc or RuntimeError("LLM stream failed after retries")  # type: ignore[misc]
 
 
-_client: LLMClient | None = None
+_client: HttpLLMClient | None = None
 
 
-def get_llm_client() -> LLMClient:
+def get_llm_client() -> HttpLLMClient:
     global _client
     if _client is None:
-        _client = LLMClient()
+        _client = HttpLLMClient()
     return _client

@@ -17,31 +17,70 @@ uv run -m app.main                               # start data API (port 8000)
 uv run uvicorn ai.api.app:app --port 8001        # start AI service (port 8001)
 cd frontend && npm install && npm run dev         # start frontend (port 5173)
 python -m py_compile <file>                      # syntax check a single file
+uv run pytest tests/ -v                          # run all tests
+uv run pytest tests/ai/ -v                       # run AI tests only
 ```
 
-On Windows without `make`, run the commands directly. The Makefile targets are: `init_db`, `gen`, `smoke`, `run`, `ai`, `frontend`, `clean`.
+On Windows without `make`, run the commands directly.
 
 ## Architecture
 
 Two separate FastAPI services sharing one MySQL database:
 
-**Data API (`app/`)** — port 8000, synchronous pymysql via `app/database.py`. Serves CRUD for users, products, orders, refunds, marketing. Entry point: `app/main.py`. Auth: `X-User-Id` header (demo mode).
+**Data API (`app/`)** — port 8000, synchronous pymysql via `app/database.py`. Serves CRUD for users, products, orders, refunds, marketing. Entry point: `app/main.py`. Auth: `X-User-Id` header (demo mode). DB config imported from `ai/conf/config.py` (single source of truth).
 
-**AI Service (`ai/`)** — port 8001, async FastAPI. LLM-powered customer service with intent recognition, slot filling, knowledge retrieval, and dialogue state management. Entry point: `ai/api/app.py`. Auth: `X-API-Key` header (configurable via `AI_API_KEY` env var, empty = disabled).
+**AI Service (`ai/`)** — port 8001, async FastAPI. LLM-powered customer service with flow-engine-based dialogue management. Entry point: `ai/api/app.py`. Auth: `X-API-Key` header (configurable via `AI_API_KEY` env var, empty = disabled).
 
 ### AI Service Pipeline
 
-`user message → intent recognition → slot extraction → slot completeness check → knowledge retrieval → response generation`
+`user message → TurnPlanner (LLM) → validation → task/knowledge/chitchat dispatch → response`
 
 Key modules:
-- `ai/engine/dialogue_engine.py` — orchestrator, manages conversation state and task stack
-- `ai/intent/recognizer.py` — LLM-based intent classification (7 intents: product_query, order_query, trip_query, refund_apply, complaint, chitchat, cancel)
-- `ai/slot/extractor.py` + `manager.py` — slot filling with multi-turn prompts
-- `ai/knowledge/handler.py` — routes to FAQ (in-memory) or business DB queries
-- `ai/knowledge/business.py` — async DB queries for hotels, flights, trains, orders
-- `ai/knowledge/refund.py` — refund request creation with item disambiguation
-- `ai/knowledge/ticket.py` — complaint ticket creation
-- `ai/llm/client.py` — httpx-based LLM client with retry (DeepSeek-V3.2 via OpenAI-compatible API)
+- `ai/engine/dialogue_engine.py` — orchestrator, manages conversation state and track dispatch
+- `ai/planning/planner.py` — LLM-based turn planning (task/knowledge/chitchat classification)
+- `ai/planning/validator.py` — validates turn plan structure and track selection
+- `ai/planning/clarify.py` — rewrites clarification messages when intent is ambiguous
+- `ai/task/handler.py` — task orchestration: commands → flow executor → actions
+- `ai/task/flow/executor.py` — DAG-based flow state machine (step advancement, condition eval)
+- `ai/task/flow/loader.py` — YAML flow config loader (`ai/flow_config/*.yml`)
+- `ai/task/commands/processor.py` — applies start/cancel/resume/set_slots commands to state
+- `ai/task/actions/` — builtin (listen, response) and custom (lookup_order, create_refund, etc.) actions
+- `ai/knowledge/handler.py` — routes to FAQ or business DB providers
+- `ai/knowledge/provider.py` — OrderDB, HotelDB, ScenicDB, FlightDB, TrainDB, FAQ providers
+- `ai/knowledge/faq.py` — FAQ retrieval: keyword matching + LLM fuzzy matching (DB-backed)
+- `ai/chitchat/handler.py` + `responder.py` — chitchat fallback with "小游" persona
+- `ai/llm/client.py` — httpx-based LLM client with retry (HttpLLMClient)
+- `ai/infrastructure/llm.py` — LangChain-compatible BaseChatModel wrapper around HttpLLMClient
+
+### Domain Layer
+
+- `ai/domain/state.py` — `DialogueState` facade composing SessionManager, TaskManager, TurnManager
+- `ai/domain/state_primitives.py` — `Turn`, `Session`, `FocusedObject` data classes
+- `ai/domain/session_manager.py` — session lifecycle (create, close, ensure active)
+- `ai/domain/task_manager.py` — task lifecycle + slot management + system flows
+- `ai/domain/turn_manager.py` — turn begin/commit
+- `ai/domain/contexts.py` — `TaskContext`, `SystemContext` and 7 system context subtypes
+- `ai/domain/message.py` — `Message`, `BotMessage`, `ProcessResult` data structures
+
+### Service Layer
+
+- `ai/service/session_service.py` — conversation/message CRUD (used by chat router)
+- `ai/service/dialogue_service.py` — load state → process → save pattern
+- `ai/repository/dialogue_repository.py` — state persistence (soft-fail on save)
+- `ai/repository/faq_repository.py` — DB-backed FAQ entry storage
+
+### Infrastructure
+
+- `ai/infrastructure/database.py` — async SQLAlchemy engine + session factory
+- `ai/infrastructure/logger.py` — structured logging via loguru
+- `ai/infrastructure/trace.py` — trace context with contextvars + `@traced` decorator
+- `ai/infrastructure/timeout.py` — `with_timeout()` coroutine wrapper
+- `ai/conf/config.py` — typed config dataclasses (LLMConfig, DBConfig, AppConfig)
+
+### Flow Configuration
+
+- `ai/flow_config/user_flows.yml` — 10 user flows: onboarding, order_query, trip_query, hotel_query, scenic_query, flight_query, refund_apply, complaint_ticket, product_query, human_handoff
+- `ai/flow_config/system_flows.yml` — 7 system flows: task_started, task_resumed, completed, cannot_handle, collect_information, task_interrupted, task_canceled
 
 ### Database Access
 
@@ -49,11 +88,22 @@ Key modules:
 - Sync: `fetch_one`, `fetch_all`, `execute`, `executemany` — used by `app/` routers and `ai/db_init.py`
 - Async: `async_fetch_one`, `async_fetch_all`, `async_execute`, `async_executemany` — wraps sync via `asyncio.to_thread()`, used by all `ai/` runtime code
 
-AI tables (auto-created at startup by `ai/db_init.py`): `conversations`, `messages`, `dialogue_states`, `tickets`.
+AI tables (auto-created at startup by `ai/db_init.py`): `conversations`, `messages`, `dialogue_states`, `dialogue_states_v2`, `tickets`, `faq_entries`.
 
 ### Frontend (`frontend/`)
 
-Vue 3 + Vite. Single-file app (`App.vue`) with SSE streaming chat, session management, and intent display. Vite proxies `/api/*` to port 8001.
+Vue 3 + Vite. Component-based app with DESIGN.md design system:
+- `App.vue` — orchestrator (~130 lines), composes ChatSidebar + ChatView
+- `components/ChatSidebar.vue` — session list, user ID input, CRUD
+- `components/ChatView.vue` — header + message list + error banner + composer
+- `components/MessageList.vue` — messages + welcome/empty state with quick actions
+- `components/MessageInput.vue` — text input + send button
+- `components/ErrorBanner.vue` — error display
+- `composables/useChat.js` — SSE streaming, message state
+- `composables/useSessions.js` — session CRUD operations
+- `styles/tokens.css` — DESIGN.md design tokens (Cursor-inspired: warm cream canvas, Cursor Orange accent, Inter font)
+
+Vite proxies `/api/*` to port 8001.
 
 ## Environment Variables
 
@@ -71,7 +121,8 @@ Business tables defined in `sql/travel.sql`. 34+ tables across 7 domains: dimens
 
 ## Config Files
 
+- `pyproject.toml` — dependencies (langchain-core, not full langchain)
 - `pyrightconfig.json` — type checking includes `ai`, `app`, `generate`
 - `.python-version` — 3.12
 - `ai/conf/config.py` — typed config dataclasses (LLMConfig, DBConfig, AppConfig)
-- `app/config.py` — dict-based DB config
+- `app/config.py` — dict-based DB config, imports DBConfig from ai/conf/config.py

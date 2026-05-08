@@ -40,3 +40,4 @@ Desktop.ini
 # Database files
 *.sqlite
 *.db
+.gstack/

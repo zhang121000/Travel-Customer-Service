@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__filesystem__directory_tree",
+      "Bash(python -m py_compile ai/task/flow/executor.py)",
+      "Bash(python -m py_compile ai/task/actions/custom/create_ticket.py)",
+      "Bash(python -m py_compile ai/task/actions/custom/create_refund.py)",
+      "Bash(python \"C:\\\\Users\\\\zhang\\\\.claude\\\\skills\\\\ui-ux-pro-max\\\\scripts\\\\search.py\" \"travel customer service chat AI assistant modern clean\" --design-system -p \"Travel Customer Service\")",
+      "Bash(npx vite *)",
+      "Bash(python -m py_compile ai/api/schemas.py)",
+      "Bash(python -m py_compile ai/engine/legacy.py)",
+      "Bash(python -m py_compile ai/api/routers/chat_router.py)",
+      "Bash(npx chrome-devtools-mcp@latest --help)",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d\\)\\)\")",
+      "Bash(curl *)",
+      "Bash(pkill -f \"uvicorn ai.api.app\")",
+      "Bash(pkill -f \".venv.*uvicorn\")",
+      "Bash(npx chrome-devtools-mcp@latest *)",
+      "mcp__plugin_chrome-devtools-mcp_chrome-devtools__take_snapshot",
+      "mcp__plugin_chrome-devtools-mcp_chrome-devtools__click",
+      "mcp__plugin_chrome-devtools-mcp_chrome-devtools__list_console_messages",
+      "mcp__plugin_chrome-devtools-mcp_chrome-devtools__take_screenshot",
+      "Bash(uv run python -c ' *)",
+      "Bash(uv run *)",
+      "Bash(gh repo *)"
+    ]
+  }
+}

@@ -48,3 +48,7 @@ class SessionListResponse(BaseModel):
 class MessageListResponse(BaseModel):
     list: List[MessageModel] = Field(description="消息列表")
     total: int = Field(description="总数")
+
+
+class RenameSessionRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100, description="新会话标题")

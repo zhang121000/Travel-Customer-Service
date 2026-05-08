@@ -1,3 +1,6 @@
+import asyncio
+import logging
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
@@ -7,6 +10,8 @@ from .routers.orders import router as orders_router
 from .routers.products import router as products_router
 from .routers.refunds import router as refunds_router
 from .routers.users import router as users_router
+
+logger = logging.getLogger(__name__)
 
 OPENAPI_TAGS = [
     {"name": "users", "description": "1. 用户中心与会员信息"},
@@ -23,6 +28,23 @@ app.include_router(products_router)
 app.include_router(marketing_router)
 app.include_router(orders_router)
 app.include_router(refunds_router)
+
+
+@app.on_event("startup")
+async def _start_cleanup_task():
+    from .routers.orders import close_expired_pending_orders
+
+    async def _cleanup_loop():
+        while True:
+            await asyncio.sleep(600)  # every 10 minutes
+            try:
+                result = await asyncio.to_thread(close_expired_pending_orders)
+                if result.get("closed", 0) > 0:
+                    logger.info("Expired pending orders cleaned up: %s", result)
+            except Exception:
+                logger.exception("Failed to clean up expired pending orders")
+
+    asyncio.create_task(_cleanup_loop())
 
 
 @app.exception_handler(ValueError)
