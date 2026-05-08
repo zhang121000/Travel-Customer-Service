@@ -10,6 +10,12 @@ logger = logging.getLogger(__name__)
 class TurnPlanParser:
     def parse(self, llm_output: str) -> TurnPlan:
         llm_output = (llm_output or "").strip()
+        # Strip markdown code fences that some models insist on wrapping JSON in
+        if llm_output.startswith("```"):
+            llm_output = llm_output.lstrip("`")
+            if llm_output.lower().startswith("json"):
+                llm_output = llm_output[4:]
+            llm_output = llm_output.rstrip("`").strip()
         try:
             data = json.loads(llm_output)
         except json.JSONDecodeError:

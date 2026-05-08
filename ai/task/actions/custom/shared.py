@@ -127,9 +127,10 @@ async def fetch_scenic_spots(area: str = "", spot_type: str = "", name: str = ""
 
 async def fetch_flights(departure: str, arrival: str, date: str = "") -> list[dict]:
     try:
-        conditions = ["fr.status_code = 'active'", "da.area_name LIKE %s", "aa.area_name LIKE %s",
+        conditions = ["fr.status_code = 'active'", "(da.area_name LIKE %s OR da.area_full_name LIKE %s)",
+                      "(aa.area_name LIKE %s OR aa.area_full_name LIKE %s)",
                       "fd.status_code = 'scheduled'", "fci.available_inventory > 0"]
-        params = [f"%{departure}%", f"%{arrival}%"]
+        params = [f"%{departure}%", f"%{departure}%", f"%{arrival}%", f"%{arrival}%"]
         if date:
             conditions.append("DATE(fd.departure_time) = %s")
             params.append(date)
@@ -163,9 +164,10 @@ async def fetch_flights(departure: str, arrival: str, date: str = "") -> list[di
 
 async def fetch_trains(departure: str, arrival: str, date: str = "") -> list[dict]:
     try:
-        conditions = ["tr.status_code = 'active'", "da.area_name LIKE %s", "aa.area_name LIKE %s",
+        conditions = ["tr.status_code = 'active'", "(da.area_name LIKE %s OR da.area_full_name LIKE %s)",
+                      "(aa.area_name LIKE %s OR aa.area_full_name LIKE %s)",
                       "td.status_code = 'scheduled'", "tsi.available_inventory > 0"]
-        params = [f"%{departure}%", f"%{arrival}%"]
+        params = [f"%{departure}%", f"%{departure}%", f"%{arrival}%", f"%{arrival}%"]
         if date:
             conditions.append("DATE(td.departure_time) = %s")
             params.append(date)
