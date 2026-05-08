@@ -39,7 +39,7 @@ class DialogueStateRepository:
                 record.state_json = state_json
             await self._session.commit()
         except Exception:
-            logger.warning(
+            logger.error(
                 "Failed to save dialogue state for sender=%s — continuing with in-memory state",
                 state.sender_id, exc_info=True,
             )

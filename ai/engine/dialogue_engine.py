@@ -115,6 +115,7 @@ class DialogueEngine:
             await self.task_handler.handle(commands=commands, state=state, turn=turn)
         elif track_type is TrackType.KNOWLEDGE:
             state.pause_active_task()
+            state.latest_action_name = intent
             turn.assistant_messages.extend(
                 await self.knowledge_handler.handle(message=message, state=state, intent=intent)
             )

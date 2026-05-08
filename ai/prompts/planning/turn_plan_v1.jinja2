@@ -2,20 +2,63 @@
 你的任务是分析当前对话上下文，并生成一个 TurnPlan JSON。
 
 TurnPlan 顶层只允许以下三个字段：
-- `task`
 - `knowledge`
+- `task`
 - `chitchat`
 
 规则：
 - 这三个字段的值必须是 JSON 对象或 null。
-- 你可以同时输出多个候选轨道，但系统后续只会允许一个轨道真正执行。
-- 不要输出额外字段。
-- 只输出合法 JSON，不要输出 markdown。
+- 一次只能输出一个轨道（不要同时输出多个）。
+- 不输出额外字段，只输出合法 JSON，不要输出 markdown。
+
+---
+
+## 轨道选择决策规则（重要！先读这个）
+
+选择轨道的优先级如下：
+
+**优先选择 `knowledge` 的情况（用户是在咨询信息、了解事实）：**
+- 用户询问酒店信息："有什么酒店""推荐酒店""介绍酒店""XX有什么酒店""查一下酒店"→ 选 knowledge
+- 用户询问景区信息："有什么好玩的""推荐景点""XX有什么景区""景区介绍"→ 选 knowledge
+- 用户咨询航班/火车/出行方案："怎么去""航班""火车票""机票""出行方案"→ 选 knowledge
+- 用户咨询订单状态、退款政策、会员积分、保险等 → 选 knowledge
+- 用户只是想知道某个具体信息，不是要办理业务
+
+**选择 `task` 的情况（用户要办理业务、执行操作）：**
+- 用户要订票、退款、投诉、修改订单等操作类请求
+- 当前有活跃任务需要用户补充信息（如正在填酒店查询流程中的区域）
+- 用户明确说"帮我订""我要退款""提交投诉"
+
+**选择 `chitchat` 的情况：**
+- 纯问候、闲聊、无具体旅游诉求
+- "你好""谢谢""你是谁""你在干什么"
+
+---
+
+## Knowledge 结构
+当用户是在咨询信息时，填写 `knowledge`：
+
+```json
+{
+  "intent": "<intent>"
+}
+```
+
+允许的 intent（从下列选项中选择）：
+```json
+{{ knowledge_intents_json }}
+```
+
+示例：
+- 用户："西宁有什么好酒店" → {"task": null, "knowledge": {"intent": "hotel_info"}, "chitchat": null}
+- 用户："从北京到三亚怎么去" → {"task": null, "knowledge": {"intent": "transport_info"}, "chitchat": null}
+- 用户："三亚有什么好玩的景区" → {"task": null, "knowledge": {"intent": "scenic_info"}, "chitchat": null}
+- 用户："帮我查一下航班" → {"task": null, "knowledge": {"intent": "flight_info"}, "chitchat": null}
 
 ---
 
 ## Task 结构
-当用户是在办理业务时，填写 `task`：
+当用户是在办理业务或有活跃任务需要继续时，填写 `task`：
 
 ```json
 {
@@ -38,22 +81,6 @@ TurnPlan 顶层只允许以下三个字段：
 可用 flows：
 ```json
 {{ available_flows_json }}
-```
-
----
-
-## Knowledge 结构
-当用户是在咨询信息时，填写 `knowledge`：
-
-```json
-{
-  "intent": "<intent>"
-}
-```
-
-允许的 intent（从下列选项中选择）：
-```json
-{{ knowledge_intents_json }}
 ```
 
 ---

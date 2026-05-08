@@ -90,7 +90,8 @@ class TurnPlanner:
             ensure_ascii=False,
         )
         knowledge_intents_json = json.dumps(
-            [{"id": i.id, "description": i.description} for i in (knowledge_intents or [])],
+            [{"id": i.id, "description": i.description, "requires_order": i.requires_object == "order"}
+             for i in (knowledge_intents or [])],
             ensure_ascii=False,
         )
         now = datetime.now().astimezone()

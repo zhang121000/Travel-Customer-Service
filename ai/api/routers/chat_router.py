@@ -22,7 +22,7 @@ from ...domain.message import Message, MessageType
 from ...engine.dialogue_engine_builder import build_dialogue_engine
 from ...repository.dialogue_repository import DialogueStateRepository
 from ...service.session_service import SessionService
-from ...infrastructure.database import session_factory
+from ...infrastructure import database as _db
 
 logger = logging.getLogger(__name__)
 
@@ -69,18 +69,18 @@ def _split_for_streaming(text: str) -> list[str]:
 
 
 async def _load_dialogue_state(sender_id: str):
-    if session_factory is None:
+    if _db.session_factory is None:
         from ...domain.state import DialogueState
         return DialogueState(sender_id=sender_id)
-    async with session_factory() as session:
+    async with _db.session_factory() as session:
         repo = DialogueStateRepository(session)
         return await repo.load(sender_id)
 
 
 async def _save_dialogue_state(state) -> None:
-    if session_factory is None:
+    if _db.session_factory is None:
         return
-    async with session_factory() as session:
+    async with _db.session_factory() as session:
         repo = DialogueStateRepository(session)
         await repo.save(state)
 

@@ -16,6 +16,7 @@ from langchain_core.messages import (
 from langchain_core.outputs import ChatGeneration, ChatResult
 
 from ..llm.client import ChatMessage, get_llm_client
+from ..conf.config import get_config
 
 
 class HttpLLMChatModel(BaseChatModel):
@@ -50,7 +51,7 @@ class HttpLLMChatModel(BaseChatModel):
         client = get_llm_client()
         response = await client.chat_completion(
             self._convert_messages(messages),
-            temperature=kwargs.get("temperature", 0),
+            temperature=kwargs.get("temperature", get_config().llm.temperature),
         )
         message = AIMessage(content=response.content)
         generation = ChatGeneration(message=message)
