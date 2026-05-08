@@ -41,8 +41,8 @@ def fetch_all(sql: str, params: Any | None = None) -> list[dict[str, Any]]:
 
 def execute(sql: str, params: Any | None = None) -> int:
     with db_cursor() as (_, cursor):
-        affected = cursor.execute(sql, params)
-        return 0 if affected is None else int(affected)
+        cursor.execute(sql, params)
+        return cursor.lastrowid or 0
 
 
 def executemany(sql: str, params: Iterable[tuple[Any, ...]]) -> int:
