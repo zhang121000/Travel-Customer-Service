@@ -3,6 +3,8 @@
 from datetime import datetime, timedelta
 
 from ..config import GENERATION_DEFAULTS
+import bcrypt
+
 from ..generator_support import (
     RANDOM,
     bulk_insert,
@@ -15,6 +17,8 @@ from ..generator_support import (
     reset_tables,
     unique_phone,
 )
+
+_DEFAULT_PW_HASH = bcrypt.hashpw(b"123456", bcrypt.gensalt()).decode()
 from .base import BaseGenerator
 from .validations import validate_layer4
 
@@ -81,6 +85,7 @@ class Layer4Generator(BaseGenerator):
                     user_name,
                     f"https://example.com/avatar/{index}.jpg",
                     phone,
+                    _DEFAULT_PW_HASH,
                     email,
                     user_gender_code,
                     birth_date,
@@ -179,9 +184,9 @@ class Layer4Generator(BaseGenerator):
         bulk_insert(
             """
             INSERT INTO users (
-                nickname, avatar_url, phone, email, gender_code, birth_date,
+                nickname, avatar_url, phone, password_hash, email, gender_code, birth_date,
                 register_area_id, status_code, created_at, updated_at
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             users,
         )

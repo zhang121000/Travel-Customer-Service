@@ -72,6 +72,7 @@ CREATE TABLE users (
     nickname VARCHAR(100) NOT NULL,
     avatar_url VARCHAR(500) NULL,
     phone VARCHAR(30) NOT NULL,
+    password_hash VARCHAR(128) NOT NULL DEFAULT '',
     email VARCHAR(120) NOT NULL,
     gender_code VARCHAR(20) NOT NULL COMMENT '性别枚举：male=男，female=女，unknown=未知',
     birth_date DATE NULL,

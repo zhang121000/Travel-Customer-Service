@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..config import DEMO_PAYMENT_SIGNATURE
 from ..database import db_cursor, fetch_all, fetch_one
-from ..dependencies import get_current_user_id
+from ..dependencies import get_current_user_id_from_token as get_current_user_id
 from ..errors import bad_request, conflict, not_found, unauthorized
 from ..utils import (
     format_datetime,

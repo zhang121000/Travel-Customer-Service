@@ -3,9 +3,10 @@ import { ref, nextTick } from 'vue'
 const API_BASE = '/api/v1'
 const API_KEY = 'changeme-dev-key'
 
-function headers() {
+function headers(token) {
   const h = { 'Content-Type': 'application/json' }
   if (API_KEY) h['X-API-Key'] = API_KEY
+  if (token) h['Authorization'] = `Bearer ${token}`
   return h
 }
 
@@ -37,12 +38,12 @@ export function useChat() {
     error.value = ''
   }
 
-  async function fetchMessages(sessionId, userId) {
+  async function fetchMessages(sessionId, token) {
     if (!sessionId) { messages.value = []; return }
     try {
       const resp = await fetch(
-        `${API_BASE}/sessions/${sessionId}/messages?userId=${userId}&pageSize=200`,
-        { headers: headers() },
+        `${API_BASE}/sessions/${sessionId}/messages?pageSize=200`,
+        { headers: headers(token) },
       )
       const data = await resp.json()
       if (!resp.ok) throw new Error(data.detail || '加载消息失败')
@@ -58,12 +59,8 @@ export function useChat() {
     }
   }
 
-  async function sendMessage(text, userId, sessionId) {
+  async function sendMessage(text, token, sessionId) {
     if (!text || isSending.value) return
-    if (!userId || userId <= 0) {
-      error.value = '请先输入有效的用户ID'
-      return
-    }
     error.value = ''
     appendUserText(text)
     isSending.value = true
@@ -71,10 +68,9 @@ export function useChat() {
     try {
       const resp = await fetch(`${API_BASE}/chat/stream`, {
         method: 'POST',
-        headers: headers(),
+        headers: headers(token),
         body: JSON.stringify({
           sessionId: sessionId || null,
-          userId,
           message: text,
         }),
       })

@@ -57,7 +57,30 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+class AuthMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        if request.url.path in ("/health", "/docs", "/openapi.json"):
+            return await call_next(request)
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "缺少认证凭据"},
+            )
+        from ...app.auth import decode_access_token
+        try:
+            user_id = decode_access_token(auth_header[7:])
+            request.state.user_id = user_id
+        except Exception:
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "无效的认证凭据"},
+            )
+        return await call_next(request)
+
+
 app.add_middleware(APIKeyMiddleware)
+app.add_middleware(AuthMiddleware)
 
 app.include_router(chat_router)
 

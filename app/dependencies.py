@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import Header
 
+from .auth import get_current_user_id_from_token  # noqa: F401
 from .database import fetch_one
 from .errors import not_found, unauthorized
 

@@ -2,9 +2,11 @@ import asyncio
 import logging
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import APP_PORT
+from .routers.auth import router as auth_router
 from .routers.marketing import router as marketing_router
 from .routers.orders import router as orders_router
 from .routers.products import router as products_router
@@ -14,6 +16,7 @@ from .routers.users import router as users_router
 logger = logging.getLogger(__name__)
 
 OPENAPI_TAGS = [
+    {"name": "auth", "description": "0. 认证与注册"},
     {"name": "users", "description": "1. 用户中心与会员信息"},
     {"name": "products", "description": "2. 商品搜索、详情与价格查询"},
     {"name": "marketing", "description": "3. 营销与优惠券"},
@@ -23,6 +26,14 @@ OPENAPI_TAGS = [
 
 app = FastAPI(title="Travel Data API", version="0.1.0", openapi_tags=OPENAPI_TAGS)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(products_router)
 app.include_router(marketing_router)

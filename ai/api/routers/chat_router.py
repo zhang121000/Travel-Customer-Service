@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import StreamingResponse
+from starlette.requests import Request
 
 from ..schemas import (
     ChatRequest,
@@ -86,15 +87,16 @@ async def _save_dialogue_state(state) -> None:
 
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(body: ChatRequest):
+async def chat(body: ChatRequest, request: Request):
+    user_id = getattr(request.state, 'user_id', body.userId)
     session_id = _sanitize_session_id(body.sessionId)
     svc = _get_session_service()
     engine = _get_engine()
 
-    await svc.ensure_session(session_id, body.userId, body.message)
+    await svc.ensure_session(session_id, user_id, body.message)
     await svc.save_message(session_id, "user", body.message)
 
-    sender_id = str(body.userId)
+    sender_id = str(user_id)
     msg = Message(
         message_id=str(uuid.uuid4()),
         sender_id=sender_id,
@@ -126,7 +128,7 @@ async def chat(body: ChatRequest):
             slots=slots if slots else None,
         )
     except Exception:
-        logger.exception("Chat error: session=%s user=%s", session_id, body.userId)
+        logger.exception("Chat error: session=%s user=%s", session_id, user_id)
         error_text = "抱歉，系统处理遇到问题，请稍后重试。"
         try:
             await svc.save_message(session_id, "assistant", error_text)
@@ -141,15 +143,16 @@ async def chat(body: ChatRequest):
 
 
 @router.post("/chat/stream")
-async def chat_stream(body: ChatRequest):
+async def chat_stream(body: ChatRequest, request: Request):
+    user_id = getattr(request.state, 'user_id', body.userId)
     session_id = _sanitize_session_id(body.sessionId)
     svc = _get_session_service()
     engine = _get_engine()
 
-    await svc.ensure_session(session_id, body.userId, body.message)
+    await svc.ensure_session(session_id, user_id, body.message)
     await svc.save_message(session_id, "user", body.message)
 
-    sender_id = str(body.userId)
+    sender_id = str(user_id)
     msg = Message(
         message_id=str(uuid.uuid4()),
         sender_id=sender_id,
@@ -194,10 +197,11 @@ async def chat_stream(body: ChatRequest):
 
 @router.get("/sessions", response_model=SessionListResponse)
 async def list_sessions(
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
     page_no: Annotated[int, Query(alias="pageNo", description="页码")] = 1,
     page_size: Annotated[int, Query(alias="pageSize", description="每页数量")] = 20,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     result = await svc.list_sessions(user_id, page_no, page_size)
     return SessionListResponse(
@@ -219,8 +223,9 @@ async def list_sessions(
 @router.get("/sessions/{sessionId}", response_model=SessionModel)
 async def get_session(
     session_id: Annotated[str, Path(alias="sessionId", description="会话ID")],
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     session = await svc.get_session(session_id)
     if session is None:
@@ -239,9 +244,10 @@ async def get_session(
 
 @router.post("/sessions", response_model=SessionModel, status_code=201)
 async def create_session(
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
     title: Annotated[str | None, Query(description="会话标题")] = None,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     session = await svc.create_session(user_id, title or "")
     if session is None:
@@ -259,8 +265,9 @@ async def create_session(
 @router.delete("/sessions/{sessionId}", status_code=204)
 async def delete_session(
     session_id: Annotated[str, Path(alias="sessionId", description="会话ID")],
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     session = await svc.get_session(session_id)
     if session is None:
@@ -273,9 +280,10 @@ async def delete_session(
 @router.patch("/sessions/{sessionId}", response_model=SessionModel)
 async def rename_session(
     session_id: Annotated[str, Path(alias="sessionId", description="会话ID")],
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
     body: RenameSessionRequest,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     session = await svc.rename_session(session_id, user_id, body.title)
     if session is None:
@@ -293,10 +301,11 @@ async def rename_session(
 @router.get("/sessions/{sessionId}/messages", response_model=MessageListResponse)
 async def list_messages(
     session_id: Annotated[str, Path(alias="sessionId", description="会话ID")],
-    user_id: Annotated[int, Query(alias="userId", description="用户ID")],
+    request: Request,
     page_no: Annotated[int, Query(alias="pageNo", description="页码")] = 1,
     page_size: Annotated[int, Query(alias="pageSize", description="每页数量")] = 50,
 ):
+    user_id = request.state.user_id
     svc = _get_session_service()
     session = await svc.get_session(session_id)
     if session is None:

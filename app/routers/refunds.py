@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel, Field
 
 from ..database import db_cursor, fetch_all, fetch_one
-from ..dependencies import get_current_user_id
+from ..dependencies import get_current_user_id_from_token as get_current_user_id
 from ..errors import bad_request, conflict, not_found
 from ..utils import count_total, format_datetime, local_now, make_no, money, parse_datetime, offset_limit
 

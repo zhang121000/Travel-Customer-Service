@@ -1,11 +1,14 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
+import { useAuth } from './composables/useAuth.js'
 import { useChat } from './composables/useChat.js'
 import { useSessions } from './composables/useSessions.js'
 import ChatSidebar from './components/ChatSidebar.vue'
 import ChatView from './components/ChatView.vue'
+import LoginPage from './components/LoginPage.vue'
 
-const userId = ref(1)
+const { token, user, isLoggedIn, restoreSession, logout: authLogout } = useAuth()
+
 const sessionId = ref('')
 const isDeleting = ref(false)
 
@@ -16,13 +19,13 @@ const errorMessage = ref('')
 
 async function selectSession(sid) {
   sessionId.value = sid
-  await fetchMessages(sid, userId.value)
+  await fetchMessages(sid, token.value)
   errorMessage.value = chatError.value || ''
 }
 
 async function handleNewSession() {
   errorMessage.value = ''
-  const created = await createSession(userId.value)
+  const created = await createSession(token.value)
   if (created) {
     sessionId.value = created.sessionId
     clearMessages()
@@ -32,7 +35,7 @@ async function handleNewSession() {
 async function handleDeleteSession(sid) {
   if (!window.confirm('确定要删除此会话吗？')) return
   isDeleting.value = true
-  const ok = await deleteSession(sid, userId.value)
+  const ok = await deleteSession(sid, token.value)
   isDeleting.value = false
   if (ok && sessionId.value === sid) {
     sessionId.value = ''
@@ -42,19 +45,19 @@ async function handleDeleteSession(sid) {
 }
 
 async function handleRenameSession(session, title) {
-  await renameSession(session, userId.value, title)
+  await renameSession(session, token.value, title)
   errorMessage.value = sessionsError.value || ''
 }
 
 async function handleSend(text) {
   errorMessage.value = ''
-  const newSid = await sendMessage(text, userId.value, sessionId.value)
+  const newSid = await sendMessage(text, token.value, sessionId.value)
   errorMessage.value = chatError.value || ''
   if (newSid && newSid !== sessionId.value) {
     sessionId.value = newSid
   }
   if (!sessionId.value) {
-    await fetchSessions(userId.value)
+    await fetchSessions(token.value)
   }
 }
 
@@ -62,36 +65,36 @@ function handleQuickAction(text) {
   handleSend(text)
 }
 
-function handleUserIdChange(val) {
-  userId.value = val
+function handleLogout() {
+  authLogout()
+  sessionId.value = ''
+  clearMessages()
+  sessions.value = []
+}
+
+function handleLoginSuccess() {
+  fetchSessions(token.value)
 }
 
 watch(sessionsError, (v) => { if (v) errorMessage.value = v })
 watch(chatError, (v) => { if (v) errorMessage.value = v })
 
-watch(() => userId.value, async (v) => {
-  if (v > 0) {
-    sessionId.value = ''
-    clearMessages()
-    await fetchSessions(v)
-  } else {
-    sessions.value = []
-    clearMessages()
+onMounted(() => {
+  restoreSession()
+  if (isLoggedIn.value) {
+    fetchSessions(token.value)
   }
-})
-
-onMounted(async () => {
-  if (userId.value > 0) await fetchSessions(userId.value)
 })
 </script>
 
 <template>
   <div class="app-shell">
-    <div class="workspace">
+    <LoginPage v-if="!isLoggedIn" @login-success="handleLoginSuccess" />
+    <div v-else class="workspace">
       <ChatSidebar
         :sessions="sessions"
         :active-session-id="sessionId"
-        :user-id="userId"
+        :user="user"
         :is-loading="sessionsLoading"
         :error="sessionsError"
         :is-deleting="isDeleting"
@@ -99,7 +102,7 @@ onMounted(async () => {
         @new-session="handleNewSession"
         @delete-session="handleDeleteSession"
         @rename-session="handleRenameSession"
-        @update:user-id="handleUserIdChange"
+        @logout="handleLogout"
       />
       <ChatView
         :messages="messages"

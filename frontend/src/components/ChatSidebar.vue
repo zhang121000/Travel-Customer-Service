@@ -1,10 +1,11 @@
 <script setup>
 import { ref } from 'vue'
+import UserProfile from './UserProfile.vue'
 
 const props = defineProps({
   sessions: { type: Array, default: () => [] },
   activeSessionId: { type: String, default: '' },
-  userId: { type: Number, default: 1 },
+  user: { type: Object, default: null },
   isLoading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   isDeleting: { type: Boolean, default: false },
@@ -12,7 +13,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'select-session', 'new-session', 'delete-session',
-  'rename-session', 'update:userId',
+  'rename-session', 'logout',
 ])
 
 const renamingId = ref(null)
@@ -64,21 +65,7 @@ function sessionTitle(s) {
       </button>
     </div>
 
-    <div class="sidebar-user">
-      <label class="user-label">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
-        <span>用户</span>
-      </label>
-      <input
-        :value="userId"
-        type="number"
-        min="1"
-        placeholder="ID"
-        class="user-input"
-        aria-label="用户ID"
-        @input="emit('update:userId', Number(($event.target).value))"
-      />
-    </div>
+    <UserProfile :user="user" @logout="emit('logout')" />
 
     <p v-if="error" class="sidebar-error" role="alert">{{ error }}</p>
 
@@ -163,19 +150,6 @@ function sessionTitle(s) {
 }
 .icon-btn:hover { background: var(--color-canvas-soft); color: var(--color-ink); }
 .icon-btn svg { width: 18px; height: 18px; }
-.sidebar-user {
-  display: flex; align-items: center; gap: 10px;
-  padding: 14px var(--space-md); border-bottom: 1px solid var(--color-hairline);
-}
-.user-label { display: flex; align-items: center; gap: 6px; color: var(--color-muted); font-size: var(--text-caption); flex-shrink: 0; }
-.user-label svg { width: 16px; height: 16px; }
-.user-input {
-  width: 100%; min-width: 0; height: 34px; padding: 0 var(--space-sm);
-  border: 1px solid var(--color-hairline); border-radius: var(--radius-sm);
-  background: var(--color-canvas-soft); color: var(--color-ink);
-  font-size: var(--text-body-sm); transition: border-color 0.15s;
-}
-.user-input:focus { border-color: var(--color-primary); }
 .sidebar-list {
   flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-sm);
   display: flex; flex-direction: column; gap: 4px;

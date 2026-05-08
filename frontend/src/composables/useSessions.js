@@ -3,9 +3,10 @@ import { ref } from 'vue'
 const API_BASE = '/api/v1'
 const API_KEY = 'changeme-dev-key'
 
-function headers() {
+function headers(token) {
   const h = { 'Content-Type': 'application/json' }
   if (API_KEY) h['X-API-Key'] = API_KEY
+  if (token) h['Authorization'] = `Bearer ${token}`
   return h
 }
 
@@ -14,12 +15,11 @@ export function useSessions() {
   const isLoading = ref(false)
   const error = ref('')
 
-  async function fetchSessions(userId) {
-    if (!userId || userId <= 0) { sessions.value = []; return }
+  async function fetchSessions(token) {
     isLoading.value = true
     error.value = ''
     try {
-      const resp = await fetch(`${API_BASE}/sessions?userId=${userId}&pageSize=50`, { headers: headers() })
+      const resp = await fetch(`${API_BASE}/sessions?pageSize=50`, { headers: headers(token) })
       const data = await resp.json()
       if (!resp.ok) throw new Error(data.detail || '加载会话列表失败')
       sessions.value = Array.isArray(data.list) ? data.list : []
@@ -30,10 +30,10 @@ export function useSessions() {
     }
   }
 
-  async function createSession(userId) {
+  async function createSession(token) {
     try {
-      const resp = await fetch(`${API_BASE}/sessions?userId=${userId}`, {
-        method: 'POST', headers: headers(),
+      const resp = await fetch(`${API_BASE}/sessions`, {
+        method: 'POST', headers: headers(token),
       })
       const data = await resp.json()
       if (!resp.ok) throw new Error(data.detail || '创建会话失败')
@@ -45,10 +45,10 @@ export function useSessions() {
     }
   }
 
-  async function deleteSession(sessionId, userId) {
+  async function deleteSession(sessionId, token) {
     try {
-      const resp = await fetch(`${API_BASE}/sessions/${sessionId}?userId=${userId}`, {
-        method: 'DELETE', headers: headers(),
+      const resp = await fetch(`${API_BASE}/sessions/${sessionId}`, {
+        method: 'DELETE', headers: headers(token),
       })
       if (!resp.ok) {
         const data = await resp.json().catch(() => ({}))
@@ -62,10 +62,10 @@ export function useSessions() {
     }
   }
 
-  async function renameSession(session, userId, title) {
+  async function renameSession(session, token, title) {
     try {
-      const resp = await fetch(`${API_BASE}/sessions/${session.sessionId}?userId=${userId}`, {
-        method: 'PATCH', headers: headers(),
+      const resp = await fetch(`${API_BASE}/sessions/${session.sessionId}`, {
+        method: 'PATCH', headers: headers(token),
         body: JSON.stringify({ title }),
       })
       const data = await resp.json()
