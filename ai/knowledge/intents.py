@@ -34,8 +34,23 @@ KNOWLEDGE_INTENTS: list[KnowledgeIntent] = [
     ),
     KnowledgeIntent(
         id="transport_info",
-        description="综合出行交通咨询（航班+火车）",
-        provider_ids=["db.flight", "db.train"],
+        description="综合出行交通咨询（航班+火车+汽车+接送）",
+        provider_ids=["db.flight", "db.train", "db.bus", "db.transfer"],
+    ),
+    KnowledgeIntent(
+        id="bus_info",
+        description="汽车票/长途客运信息咨询",
+        provider_ids=["faq.default", "db.bus"],
+    ),
+    KnowledgeIntent(
+        id="transfer_info",
+        description="接送机/接送站/包车服务信息咨询",
+        provider_ids=["faq.default", "db.transfer"],
+    ),
+    KnowledgeIntent(
+        id="schedule_info",
+        description="用户行程日程查询（某天有什么安排）",
+        provider_ids=["faq.default", "db.user_schedule"],
     ),
     KnowledgeIntent(
         id="order_info",

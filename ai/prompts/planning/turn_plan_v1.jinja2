@@ -20,7 +20,9 @@ TurnPlan 顶层只允许以下三个字段：
 **优先选择 `knowledge` 的情况（用户是在咨询信息、了解事实）：**
 - 用户询问酒店信息："有什么酒店""推荐酒店""介绍酒店""XX有什么酒店""查一下酒店"→ 选 knowledge
 - 用户询问景区信息："有什么好玩的""推荐景点""XX有什么景区""景区介绍"→ 选 knowledge
-- 用户咨询航班/火车/出行方案："怎么去""航班""火车票""机票""出行方案"→ 选 knowledge
+- 用户咨询航班/火车/汽车/出行方案："怎么去""航班""火车票""机票""汽车""大巴""长途车""出行方案"→ 选 knowledge
+- 用户咨询接送服务："接送机""接送站""包车""接机""送机"→ 选 knowledge
+- 用户咨询日程安排："有什么安排""行程""日程""哪天""周一"→ 选 knowledge
 - 用户咨询订单状态、退款政策、会员积分、保险等 → 选 knowledge
 - 用户只是想知道某个具体信息，不是要办理业务
 
@@ -54,6 +56,11 @@ TurnPlan 顶层只允许以下三个字段：
 - 用户："从北京到三亚怎么去" → {"task": null, "knowledge": {"intent": "transport_info"}, "chitchat": null}
 - 用户："三亚有什么好玩的景区" → {"task": null, "knowledge": {"intent": "scenic_info"}, "chitchat": null}
 - 用户："帮我查一下航班" → {"task": null, "knowledge": {"intent": "flight_info"}, "chitchat": null}
+- 用户："从北京到天津有大巴吗" → {"task": null, "knowledge": {"intent": "bus_info"}, "chitchat": null}
+- 用户："三亚机场有没有接机服务" → {"task": null, "knowledge": {"intent": "transfer_info"}, "chitchat": null}
+- 用户："G527什么时候出发" → {"task": null, "knowledge": {"intent": "train_info"}, "chitchat": null}
+- 用户："明天我有什么安排" → {"task": null, "knowledge": {"intent": "schedule_info"}, "chitchat": null}
+- 用户："介绍下西宁新华联索菲特大酒店" → {"task": null, "knowledge": {"intent": "hotel_info"}, "chitchat": null}
 
 ---
 

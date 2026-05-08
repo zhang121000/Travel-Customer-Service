@@ -21,6 +21,9 @@ from ..knowledge.provider import (
     OrderDBProvider,
     FlightDBProvider,
     TrainDBProvider,
+    BusDBProvider,
+    TransferDBProvider,
+    UserScheduleDBProvider,
 )
 from ..knowledge.responder import KnowledgeResponder
 from ..knowledge.context_builder import KnowledgeContextBuilder
@@ -54,6 +57,9 @@ def build_dialogue_engine() -> DialogueEngine:
                 ScenicDBProvider(),
                 FlightDBProvider(),
                 TrainDBProvider(),
+                BusDBProvider(),
+                TransferDBProvider(),
+                UserScheduleDBProvider(),
                 FAQKnowledgeProvider(),
             ],
             planner=KnowledgePlanner(intents=KNOWLEDGE_INTENTS),

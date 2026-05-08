@@ -13,6 +13,7 @@ class KnowledgeContext:
     focused_object_type: str | None = None
     order_no: str | None = None
     product_id: str | None = None
+    user_id: int | None = None
     has_explicit_query: bool = False
     recent_turns: list[Turn] = field(default_factory=list)
 
@@ -47,6 +48,7 @@ class KnowledgeContextBuilder:
             focused_object_type=focused_object_type,
             order_no=order_no,
             product_id=product_id,
+            user_id=int(state.sender_id) if state.sender_id else None,
             has_explicit_query=has_explicit_query,
             recent_turns=state.current_session_turns(),
         )
