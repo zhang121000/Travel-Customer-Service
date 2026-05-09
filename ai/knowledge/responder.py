@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from langchain_core.output_parsers import StrOutputParser
@@ -9,6 +10,8 @@ from .context_builder import KnowledgeContext
 from .provider import KnowledgeChunk
 from ..prompts import load_prompt_template
 from ..prompts.transcript import TranscriptBuilder
+
+_META_DIRECTIVE_PATTERN = re.compile(r"（[^）]*(?:语气|融入|避免|提示|注意|建议|切换|自然)[^）]*）")
 
 
 class KnowledgeResponder:
@@ -36,9 +39,15 @@ class KnowledgeResponder:
             "history": history,
             "user_message": context.user_message,
         })
+        text = self._strip_meta_directives(text)
         return [BotMessage(text=text.strip() or "抱歉，我暂时没有找到相关信息。")]
 
     async def _respond_with_greeting(self, knowledge_content: str) -> list[BotMessage]:
         chain = self.greeting_prompt | self.llm | self.output_parser
         text = await chain.ainvoke({"knowledge_content": knowledge_content})
+        text = self._strip_meta_directives(text)
         return [BotMessage(text=text.strip() or "已收到信息，你想了解什么？")]
+
+    @staticmethod
+    def _strip_meta_directives(text: str) -> str:
+        return _META_DIRECTIVE_PATTERN.sub("", text)
