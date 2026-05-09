@@ -1,3 +1,8 @@
+-- ============================================================
+-- 合并后的 travel 数据库 DDL
+-- 来源: Travel_Customer_Service + Travel_inquiries
+-- ============================================================
+
 CREATE TABLE areas (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     area_code VARCHAR(20) NOT NULL,
@@ -67,6 +72,7 @@ CREATE TABLE suppliers (
     CONSTRAINT fk_suppliers_area FOREIGN KEY (area_id) REFERENCES areas (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '供应商表';
 
+-- 合并: 包含 password_hash (Customer Service 登录所需)
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nickname VARCHAR(100) NOT NULL,
@@ -612,6 +618,7 @@ CREATE TABLE orders (
     CONSTRAINT fk_orders_currency FOREIGN KEY (currency_code) REFERENCES currencies (currency_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '订单主表';
 
+-- 合并: 包含 Travel_inquiries 的额外时间列 + Customer Service 的外键约束
 CREATE TABLE order_items (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -640,6 +647,7 @@ CREATE TABLE order_items (
     CONSTRAINT fk_order_items_traveler_user FOREIGN KEY (traveler_id, user_id) REFERENCES travelers (id, user_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '订单明细';
 
+-- 合并: 包含 Customer Service 的完整外键约束
 CREATE TABLE order_coupon_usages (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     order_id BIGINT UNSIGNED NOT NULL,
@@ -728,6 +736,7 @@ CREATE TABLE payments (
     CONSTRAINT fk_payments_currency FOREIGN KEY (currency_code) REFERENCES currencies (currency_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '支付记录';
 
+-- 合并: 包含 Customer Service 的 reason 列
 CREATE TABLE refund_requests (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     refund_request_no VARCHAR(50) NOT NULL,

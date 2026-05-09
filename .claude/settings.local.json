@@ -28,7 +28,30 @@
       "Bash(python -m py_compile ai/task/actions/custom/shared.py)",
       "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('INTENT:', d.get\\('intent'\\)\\); print\\('MSG:', d.get\\('message',''\\)[:300]\\)\")",
       "Bash(.venv/Scripts/python.exe -m generate.main --profile full)",
-      "Bash(.venv/Scripts/python.exe -c ' *)"
+      "Bash(.venv/Scripts/python.exe -c ' *)",
+      "Bash(taskkill //F //PID 27164)",
+      "Bash(netstat -ano)",
+      "Bash(powershell -Command \"Stop-Process -Id 27164 -Force\")",
+      "Bash(.venv/Scripts/python.exe -m uvicorn ai.api.app:app --port 8001)",
+      "Bash(uv pip *)",
+      "Bash(wmic process *)",
+      "Bash(.venv/Scripts/python.exe -c \"import aiomysql; print\\('aiomysql ok'\\)\")",
+      "Bash(.venv/Scripts/python.exe -m app.main)",
+      "Bash(echo \"Data API PID: $!\")",
+      "Bash(.venv/Scripts/python.exe -m uvicorn ai.api.app:app --port 8002)",
+      "Bash(echo \"AI service PID: $!\")",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(taskkill //F //PID 34768)",
+      "Bash(cat /tmp/ai-service.log 2>/dev/null | tail -30)",
+      "Read(//tmp/**)",
+      "Bash(docker exec mysql-server mysql -uroot -p123321 travel -e ' *)",
+      "Bash(docker exec *)",
+      "Skill(review)",
+      "Bash(python -m py_compile app/main.py)",
+      "Bash(python -m py_compile ai/api/app.py)",
+      "Bash(.venv/Scripts/python -m pytest tests/test_auth.py -v)",
+      "Bash(.venv/Scripts/python -m pytest tests/ -v)"
     ]
   }
 }

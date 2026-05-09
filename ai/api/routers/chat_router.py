@@ -88,7 +88,7 @@ async def _save_dialogue_state(state) -> None:
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(body: ChatRequest, request: Request):
-    user_id = getattr(request.state, 'user_id', body.userId)
+    user_id = request.state.user_id
     session_id = _sanitize_session_id(body.sessionId)
     svc = _get_session_service()
     engine = _get_engine()
@@ -144,7 +144,7 @@ async def chat(body: ChatRequest, request: Request):
 
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, request: Request):
-    user_id = getattr(request.state, 'user_id', body.userId)
+    user_id = request.state.user_id
     session_id = _sanitize_session_id(body.sessionId)
     svc = _get_session_service()
     engine = _get_engine()

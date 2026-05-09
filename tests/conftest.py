@@ -51,8 +51,15 @@ def active_user_id() -> int:
 
 
 @pytest.fixture(scope="session")
-def auth_headers(active_user_id: int) -> dict[str, str]:
-    return {"X-User-Id": str(active_user_id)}
+def auth_headers(client: TestClient) -> dict[str, str]:
+    phone = "13900000001"
+    password = "test123456"
+    resp = client.post("/api/v1/auth/register", json={"phone": phone, "password": password})
+    if resp.status_code == 409:
+        resp = client.post("/api/v1/auth/login", json={"phone": phone, "password": password})
+    assert resp.status_code in (200, 201), f"Auth failed: {resp.text}"
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="session")
@@ -268,8 +275,15 @@ def marketing_user_context() -> dict[str, object]:
 
 
 @pytest.fixture(scope="session")
-def marketing_headers(marketing_user_context: dict[str, object]) -> dict[str, str]:
-    return {"X-User-Id": str(marketing_user_context["userId"])}
+def marketing_headers(client: TestClient) -> dict[str, str]:
+    phone = "13900000002"
+    password = "test123456"
+    resp = client.post("/api/v1/auth/register", json={"phone": phone, "password": password})
+    if resp.status_code == 409:
+        resp = client.post("/api/v1/auth/login", json={"phone": phone, "password": password})
+    assert resp.status_code in (200, 201), f"Auth failed: {resp.text}"
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture(scope="session")

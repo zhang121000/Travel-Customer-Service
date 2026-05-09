@@ -262,7 +262,8 @@ async def fetch_buses(departure: str, arrival: str, date: str = "") -> list[dict
 async def fetch_transfers(area: str = "") -> list[dict]:
     try:
         conditions = ["ts.status_code = 'active'", "tsr.status_code = 'active'",
-                      "tcc.status_code = 'active'", "tcc.available_inventory > 0"]
+                      "tcc.status_code = 'active'", "tcc.available_inventory > 0",
+                      "tcc.business_date = CURDATE()"]
         params: list = []
         if area:
             conditions.append("(a.area_name LIKE %s OR a.area_full_name LIKE %s)")
@@ -302,6 +303,7 @@ async def fetch_user_schedule(user_id: int, date_str: str) -> list[dict]:
               AND DATE(oi.travel_time) = %s
               AND oi.status_code NOT IN ('cancelled', 'refunded')
             ORDER BY oi.travel_time ASC
+            LIMIT 50
         """
         rows = await async_fetch_all(sql, (user_id, date_str))
         for row in rows:

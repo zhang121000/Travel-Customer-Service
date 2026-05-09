@@ -5,7 +5,6 @@ from pydantic import BaseModel, Field
 
 class ChatRequest(BaseModel):
     sessionId: str | None = Field(default=None, description="会话ID，为空时自动创建新会话")
-    userId: int = Field(default=0, ge=0, description="用户ID（已弃用，从JWT token获取）")
     message: str = Field(max_length=2000, description="用户消息内容")
 
 

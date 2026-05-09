@@ -16,6 +16,17 @@ class KnowledgeContext:
     user_id: int | None = None
     has_explicit_query: bool = False
     recent_turns: list[Turn] = field(default_factory=list)
+    parsed_transport: dict | None = None
+    parsed_area: dict | None = None
+
+
+def _safe_int(value: str | None) -> int | None:
+    if not value:
+        return None
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
 
 
 class KnowledgeContextBuilder:
@@ -48,7 +59,7 @@ class KnowledgeContextBuilder:
             focused_object_type=focused_object_type,
             order_no=order_no,
             product_id=product_id,
-            user_id=int(state.sender_id) if state.sender_id else None,
+            user_id=_safe_int(state.sender_id),
             has_explicit_query=has_explicit_query,
             recent_turns=state.current_session_turns(),
         )

@@ -1,79 +1,29 @@
 # ============================================================
-# 统一 Docker Compose — Travel 平台共用
-# 项目: Travel_Customer_Service / Travel_inquiries
+# [已废弃] 此文件保留作为备份
+# 请使用统一 Docker Compose:
+#   cd D:/Code/vscode/docker && docker compose up -d
 # ============================================================
-
-services:
-  # ==========================================================
-  # MySQL 8.0 — 两个项目共用，数据库 travel
-  # ==========================================================
-  mysql:
-    image: mysql:8.0
-    container_name: mysql-server
-    restart: unless-stopped
-    ports:
-      - "3307:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: 123321
-    volumes:
-      - mysql-data:/var/lib/mysql
-      # 初始化脚本（仅首次启动时执行，按文件名顺序）
-      - ../sql/travel.sql:/docker-entrypoint-initdb.d/01-travel.sql
-      - ../sql/ai_tables.sql:/docker-entrypoint-initdb.d/02-ai_tables.sql
-      - ../../Travel_inquiries/sql/meta.sql:/docker-entrypoint-initdb.d/03-meta.sql
-    command:
-      - --default-authentication-plugin=mysql_native_password
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-
-  # ==========================================================
-  # Qdrant — 向量数据库（Travel_inquiries 问数系统使用）
-  # ==========================================================
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: qdrant-server
-    restart: unless-stopped
-    ports:
-      - "6333:6333"
-      - "6334:6334"
-    volumes:
-      - qdrant-data:/qdrant/storage
-
-  # ==========================================================
-  # Elasticsearch — 搜索引擎（Travel_inquiries 问数系统使用）
-  # ==========================================================
-  elasticsearch:
-    image: elasticsearch:8.11.0
-    container_name: es-server
-    restart: unless-stopped
-    ports:
-      - "9200:9200"
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-    volumes:
-      - es-data:/usr/share/elasticsearch/data
-
-  # ==========================================================
-  # Embedding 服务 — 文本向量化（Travel_inquiries 问数系统使用）
-  # 注意: 需要本地有 bge-large-zh-v1.5 模型文件
-  # 如不需要可注释掉此服务
-  # ==========================================================
-  embedding:
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
-    container_name: embedding-server
-    restart: unless-stopped
-    ports:
-      - "8081:80"
-    environment:
-      MODEL_ID: /models/bge-large-zh-v1.5
-      MAX_CONCURRENT_REQUESTS: "16"
-      MAX_BATCH_TOKENS: "16384"
-    volumes:
-      - D:/掌柜问数/掌柜问数-笔记&资料/2.资料/2.docker compose/embedding/bge-large-zh-v1.5:/models/bge-large-zh-v1.5
-
-volumes:
-  mysql-data:
-  qdrant-data:
-  es-data:
+#
+# 如需使用此文件，请取消下方注释并修改 volumes 路径:
+#
+# services:
+#   mysql:
+#     image: mysql:8.0
+#     container_name: travel-mysql
+#     restart: unless-stopped
+#     ports:
+#       - "3307:3306"
+#     environment:
+#       MYSQL_ROOT_PASSWORD: 123321
+#     volumes:
+#       - mysql-data:/var/lib/mysql
+#       - ../sql/travel.sql:/docker-entrypoint-initdb.d/01-travel.sql
+#       - ../sql/ai_tables.sql:/docker-entrypoint-initdb.d/02-ai_tables.sql
+#       - ../../Travel_inquiries/sql/meta.sql:/docker-entrypoint-initdb.d/03-meta.sql
+#     command:
+#       - --default-authentication-plugin=mysql_native_password
+#       - --character-set-server=utf8mb4
+#       - --collation-server=utf8mb4_unicode_ci
+#
+# volumes:
+#   mysql-data:

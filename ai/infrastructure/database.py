@@ -7,7 +7,7 @@ from ..conf.config import get_config
 
 cfg = get_config()
 
-_database_url = f"mysql+aiomysql://{cfg.db.user}:{cfg.db.password}@{cfg.db.host}:{cfg.db.port}/{cfg.db.database}"
+_database_url = f"mysql+asyncmy://{cfg.db.user}:{cfg.db.password}@{cfg.db.host}:{cfg.db.port}/{cfg.db.database}"
 
 engine: AsyncEngine | None = None
 session_factory: async_sessionmaker[AsyncSession] | None = None

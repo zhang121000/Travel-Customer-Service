@@ -1,20 +1,7 @@
 import { ref, nextTick } from 'vue'
+import { authHeaders, parseBody } from '../utils/http.js'
 
 const API_BASE = '/api/v1'
-const API_KEY = 'changeme-dev-key'
-
-function headers(token) {
-  const h = { 'Content-Type': 'application/json' }
-  if (API_KEY) h['X-API-Key'] = API_KEY
-  if (token) h['Authorization'] = `Bearer ${token}`
-  return h
-}
-
-async function parseBody(resp) {
-  const text = await resp.text()
-  try { return JSON.parse(text) }
-  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
-}
 
 export function useChat() {
   const messages = ref([])
@@ -49,7 +36,7 @@ export function useChat() {
     try {
       const resp = await fetch(
         `${API_BASE}/sessions/${sessionId}/messages?pageSize=200`,
-        { headers: headers(token) },
+        { headers: authHeaders(token) },
       )
       const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '加载消息失败')
@@ -74,7 +61,7 @@ export function useChat() {
     try {
       const resp = await fetch(`${API_BASE}/chat/stream`, {
         method: 'POST',
-        headers: headers(token),
+        headers: authHeaders(token),
         body: JSON.stringify({
           sessionId: sessionId || null,
           message: text,

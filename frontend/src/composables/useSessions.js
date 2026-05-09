@@ -1,20 +1,7 @@
 import { ref } from 'vue'
+import { authHeaders, parseBody } from '../utils/http.js'
 
 const API_BASE = '/api/v1'
-const API_KEY = 'changeme-dev-key'
-
-function headers(token) {
-  const h = { 'Content-Type': 'application/json' }
-  if (API_KEY) h['X-API-Key'] = API_KEY
-  if (token) h['Authorization'] = `Bearer ${token}`
-  return h
-}
-
-async function parseBody(resp) {
-  const text = await resp.text()
-  try { return JSON.parse(text) }
-  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
-}
 
 export function useSessions() {
   const sessions = ref([])
@@ -25,7 +12,7 @@ export function useSessions() {
     isLoading.value = true
     error.value = ''
     try {
-      const resp = await fetch(`${API_BASE}/sessions?pageSize=50`, { headers: headers(token) })
+      const resp = await fetch(`${API_BASE}/sessions?pageSize=50`, { headers: authHeaders(token) })
       const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '加载会话列表失败')
       sessions.value = Array.isArray(data.list) ? data.list : []
@@ -39,7 +26,7 @@ export function useSessions() {
   async function createSession(token) {
     try {
       const resp = await fetch(`${API_BASE}/sessions`, {
-        method: 'POST', headers: headers(token),
+        method: 'POST', headers: authHeaders(token),
       })
       const data = await parseBody(resp)
       if (!resp.ok) throw new Error(data.detail || '创建会话失败')
@@ -54,7 +41,7 @@ export function useSessions() {
   async function deleteSession(sessionId, token) {
     try {
       const resp = await fetch(`${API_BASE}/sessions/${sessionId}`, {
-        method: 'DELETE', headers: headers(token),
+        method: 'DELETE', headers: authHeaders(token),
       })
       if (!resp.ok) {
         const data = await parseBody(resp)
@@ -71,7 +58,7 @@ export function useSessions() {
   async function renameSession(session, token, title) {
     try {
       const resp = await fetch(`${API_BASE}/sessions/${session.sessionId}`, {
-        method: 'PATCH', headers: headers(token),
+        method: 'PATCH', headers: authHeaders(token),
         body: JSON.stringify({ title }),
       })
       const data = await parseBody(resp)

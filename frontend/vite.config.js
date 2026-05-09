@@ -14,6 +14,9 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:8001',
         changeOrigin: true,
+        headers: {
+          'X-API-Key': 'changeme-dev-key',
+        },
       },
       '/health': {
         target: 'http://127.0.0.1:8001',

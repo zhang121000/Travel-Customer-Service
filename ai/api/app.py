@@ -36,7 +36,7 @@ _cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()]
 
 class APIKeyMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if request.url.path in ("/health", "/docs", "/openapi.json"):
+        if request.url.path in ("/health", "/docs", "/openapi.json", "/debug/schema"):
             return await call_next(request)
         api_key = os.environ.get("AI_API_KEY", "")
         if not api_key:
@@ -52,7 +52,7 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
 
 class AuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if request.url.path in ("/health", "/docs", "/openapi.json"):
+        if request.url.path in ("/health", "/docs", "/openapi.json", "/debug/schema"):
             return await call_next(request)
         auth_header = request.headers.get("Authorization", "")
         if not auth_header.startswith("Bearer "):
@@ -81,11 +81,17 @@ app.add_middleware(AuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
 )
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+@app.get("/debug/schema")
+def debug_schema():
+    from .schemas import ChatRequest
+    import json
+    return json.loads(ChatRequest.model_json_schema())

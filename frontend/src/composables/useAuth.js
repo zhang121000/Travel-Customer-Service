@@ -1,23 +1,16 @@
 import { ref, computed } from 'vue'
+import { authHeaders as buildHeaders, parseBody } from '../utils/http.js'
 
 const API_BASE = '/api/v1/auth'
 
 const token = ref('')
 const user = ref(null)
 
-async function parseBody(resp) {
-  const text = await resp.text()
-  try { return JSON.parse(text) }
-  catch { return { detail: text.substring(0, 200) || `服务器错误 (${resp.status})` } }
-}
-
 export function useAuth() {
   const isLoggedIn = computed(() => !!token.value)
 
   function authHeaders() {
-    const h = { 'Content-Type': 'application/json' }
-    if (token.value) h['Authorization'] = `Bearer ${token.value}`
-    return h
+    return buildHeaders(token.value)
   }
 
   async function login(phone, password) {

@@ -1,3 +1,5 @@
+USE travel;
+
 -- 智能客服系统会话表
 CREATE TABLE IF NOT EXISTS conversations (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,

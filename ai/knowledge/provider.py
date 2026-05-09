@@ -64,7 +64,7 @@ class HotelDBProvider(KnowledgeProvider):
     provider_id = "db.hotel"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        parsed = await _parse_area_query(query)
+        parsed = context.parsed_area if context.parsed_area is not None else await _parse_area_query(query)
         area = (parsed or {}).get("area", "")
         name = (parsed or {}).get("name", "")
 
@@ -111,7 +111,7 @@ class ScenicDBProvider(KnowledgeProvider):
     provider_id = "db.scenic"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        parsed = await _parse_area_query(query)
+        parsed = context.parsed_area if context.parsed_area is not None else await _parse_area_query(query)
         area = (parsed or {}).get("area", "")
         name = (parsed or {}).get("name", "")
         rows = await fetch_scenic_spots(area=area, name=name)
@@ -125,7 +125,7 @@ class FlightDBProvider(KnowledgeProvider):
     provider_id = "db.flight"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        params = await _parse_transport_query(query)
+        params = context.parsed_transport if context.parsed_transport is not None else await _parse_transport_query(query)
         if params is None:
             return [KnowledgeChunk(content="航班查询请提供出发地和目的地，例如：从北京到上海的航班。")]
         rows = await fetch_flights(
@@ -172,7 +172,7 @@ class TrainDBProvider(KnowledgeProvider):
                 )
             return [KnowledgeChunk(content="【火车】\n" + "\n".join(lines))]
 
-        params = await _parse_transport_query(query)
+        params = context.parsed_transport if context.parsed_transport is not None else await _parse_transport_query(query)
         if params is None:
             return [KnowledgeChunk(content="火车票查询请提供出发地和目的地，例如：从北京到上海的高铁。")]
         rows = await fetch_trains(
@@ -201,7 +201,7 @@ class BusDBProvider(KnowledgeProvider):
     provider_id = "db.bus"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        params = await _parse_transport_query(query)
+        params = context.parsed_transport if context.parsed_transport is not None else await _parse_transport_query(query)
         if params is None:
             return [KnowledgeChunk(content="汽车票查询请提供出发地和目的地，例如：从北京到天津的汽车。")]
         rows = await fetch_buses(
@@ -229,7 +229,7 @@ class TransferDBProvider(KnowledgeProvider):
     provider_id = "db.transfer"
 
     async def retrieve(self, query: str, context: "KnowledgeContext") -> list[KnowledgeChunk]:
-        parsed = await _parse_area_query(query)
+        parsed = context.parsed_area if context.parsed_area is not None else await _parse_area_query(query)
         area = (parsed or {}).get("area", "")
         if not area:
             return [KnowledgeChunk(content="请提供需要查询接送服务的城市或地区名称，例如：三亚机场接送。")]
@@ -260,8 +260,9 @@ class UserScheduleDBProvider(KnowledgeProvider):
         if not date_str:
             return [KnowledgeChunk(content="请提供具体的日期，例如：明天、下周一、5月10日。")]
 
-        user_id = context.user_id or 1
-        rows = await fetch_user_schedule(user_id=user_id, date_str=date_str)
+        if not context.user_id:
+            return [KnowledgeChunk(content="请先登录后再查询行程安排。")]
+        rows = await fetch_user_schedule(user_id=context.user_id, date_str=date_str)
         if not rows:
             return [KnowledgeChunk(content=f"{date_str} 当天没有安排任何行程。")]
 
@@ -413,9 +414,55 @@ async def _parse_transport_query_with_llm(query: str) -> dict | None:
 
 async def _parse_date_from_query(query: str) -> str | None:
     """Use LLM to parse a natural-language date reference into YYYY-MM-DD."""
-    from datetime import date
+    from datetime import date, timedelta
+    import re
 
-    today = date.today().isoformat()
+    today = date.today()
+
+    # Quick regex pre-filter for common date expressions
+    _WEEKDAY_MAP = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6}
+
+    if "今天" in query:
+        return today.isoformat()
+    if "明天" in query:
+        return (today + timedelta(days=1)).isoformat()
+    if "后天" in query:
+        return (today + timedelta(days=2)).isoformat()
+    if "大后天" in query:
+        return (today + timedelta(days=3)).isoformat()
+    if "昨天" in query:
+        return (today - timedelta(days=1)).isoformat()
+
+    # "下周一"~"下周日"
+    m = re.search(r"下周([一二三四五六日天])", query)
+    if m:
+        target_wd = _WEEKDAY_MAP[m.group(1)]
+        days_ahead = (target_wd - today.weekday()) % 7 + 7
+        return (today + timedelta(days=days_ahead)).isoformat()
+
+    # "这周X" / "本周X"
+    m = re.search(r"(?:这|本)周([一二三四五六日天])", query)
+    if m:
+        target_wd = _WEEKDAY_MAP[m.group(1)]
+        days_ahead = (target_wd - today.weekday()) % 7
+        if days_ahead == 0:
+            days_ahead = 7
+        return (today + timedelta(days=days_ahead)).isoformat()
+
+    # "X月X日" / "X月X号"
+    m = re.search(r"(\d{1,2})月(\d{1,2})[日号]", query)
+    if m:
+        month, day = int(m.group(1)), int(m.group(2))
+        year = today.year
+        try:
+            result = date(year, month, day)
+            if result < today:
+                result = date(year + 1, month, day)
+            return result.isoformat()
+        except ValueError:
+            pass
+
+    today_str = today.isoformat()
     try:
         client = get_llm_client()
         response = await client.chat_completion(

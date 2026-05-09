@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from ..auth import (
     create_access_token,
@@ -15,6 +17,7 @@ from ..database import execute, fetch_one
 from ..errors import bad_request, conflict, unauthorized
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+limiter = Limiter(key_func=get_remote_address)
 
 _PHONE_RE = re.compile(r"^1[3-9]\d{9}$")
 
@@ -45,7 +48,8 @@ class MeResponse(BaseModel):
 
 
 @router.post("/register", response_model=AuthResponse, status_code=201)
-def register(body: RegisterRequest):
+@limiter.limit("10/minute")
+def register(request: Request, body: RegisterRequest):
     if not _PHONE_RE.match(body.phone):
         raise bad_request("手机号格式不正确")
 
@@ -76,7 +80,8 @@ def register(body: RegisterRequest):
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(body: LoginRequest):
+@limiter.limit("10/minute")
+def login(request: Request, body: LoginRequest):
     user = fetch_one(
         "SELECT id, phone, nickname, password_hash, status_code FROM users WHERE phone = %s",
         (body.phone,),

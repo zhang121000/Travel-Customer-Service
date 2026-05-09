@@ -20,6 +20,12 @@ if not exist "frontend\node_modules" (
     cd frontend && npm install && cd ..
 )
 
+:: 释放可能被上次残留进程占用的端口
+echo [清理] 释放端口 8000、8001...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000 ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>&1
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8001 ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>&1
+timeout /t 1 /nobreak >nul
+
 echo [启动] 数据 API (端口 8000)...
 start "Data API" cmd /c "uv run python -m app.main"
 
@@ -27,7 +33,7 @@ start "Data API" cmd /c "uv run python -m app.main"
 timeout /t 2 /nobreak >nul
 
 echo [启动] AI 客服服务 (端口 8001)...
-start "AI Service" cmd /c "uv run uvicorn ai.api.app:app --port 8001"
+start "AI Service" cmd /c "uv run python -m uvicorn ai.api.app:app --host 0.0.0.0 --port 8001"
 
 echo [启动] 前端开发服务器 (端口 5173)...
 start "Frontend" cmd /c "cd frontend && npm run dev"
